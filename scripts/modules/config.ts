@@ -32,7 +32,8 @@ export function validateConfig(
     error("addresses must be an object");
   }
 
-  const requiredAddresses = schema.properties.addresses.required;
+  // Access required addresses from the schema definitions
+  const requiredAddresses = (schema as any).definitions.addresses.required;
 
   for (const addr of requiredAddresses) {
     if (!config.addresses[addr]) {
@@ -92,3 +93,70 @@ export function loadConfig(configPath: string): WhitelabelConfig {
     error(`Failed to parse config file: ${err.message}`);
   }
 }
+
+/**
+ * Loads configuration(s) and returns an array of WhitelabelConfig
+ * Supports both single-chain and multi-chain config formats
+ */
+export function loadMultiChainConfig(
+  configPath: string,
+  chainFilter?: string
+): WhitelabelConfig[] {
+  log(`Loading config from: ${configPath}`);
+
+  if (!fs.existsSync(configPath)) {
+    error(`Config file not found: ${configPath}`);
+  }
+
+  try {
+    const configContent = fs.readFileSync(configPath, "utf-8");
+    const config = JSON.parse(configContent);
+
+    // Import the type guard
+    const { isMultiChainConfig } = require("./types");
+
+    let chains: WhitelabelConfig[];
+
+    if (isMultiChainConfig(config)) {
+      // Multi-chain format
+      log(`Detected multi-chain config with ${config.chains.length} chain(s)`);
+      chains = config.chains;
+    } else {
+      // Single-chain format (backward compatibility)
+      log("Detected single-chain config format");
+      chains = [config];
+    }
+
+    // Apply chain filter if provided
+    if (chainFilter) {
+      const originalCount = chains.length;
+      const originalChainNames = chains.map((c) => c.chainName);
+      chains = chains.filter((c) =>
+        c.chainName.toLowerCase().includes(chainFilter.toLowerCase())
+      );
+      log(
+        `Chain filter "${chainFilter}" applied: ${chains.length}/${originalCount} chains selected`
+      );
+
+      if (chains.length === 0) {
+        error(
+          `No chains matched filter "${chainFilter}". Available chains: ${originalChainNames.join(", ")}`
+        );
+      }
+    }
+
+    // Validate all chain configs
+    chains.forEach((chainConfig, index) => {
+      log(`Validating chain ${index + 1}/${chains.length}: ${chainConfig.chainName}`);
+      validateConfig(chainConfig);
+    });
+
+    return chains;
+  } catch (err: any) {
+    if (err.message.includes("ERROR:")) {
+      throw err;
+    }
+    error(`Failed to parse config file: ${err.message}`);
+  }
+}
+

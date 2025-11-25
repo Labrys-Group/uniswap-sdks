@@ -27,10 +27,26 @@ export interface WhitelabelConfig {
   };
 }
 
+export interface MultiChainConfig {
+  $schema?: string;
+  _warning?: string;
+  chains: WhitelabelConfig[];
+}
+
+export type ConfigFile = WhitelabelConfig | MultiChainConfig;
+
 export interface CliOptions {
   includeSourcePatch: boolean;
   dryRun: boolean;
   configPath: string;
   outputDir: string;
   verbose: boolean;
+  chainFilter?: string;
+}
+
+/**
+ * Type guard to check if config is multi-chain format
+ */
+export function isMultiChainConfig(config: ConfigFile): config is MultiChainConfig {
+  return 'chains' in config && Array.isArray(config.chains);
 }
