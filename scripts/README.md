@@ -87,13 +87,14 @@ yarn whitelabel:build [options]
 
 ### Available Options
 
-| Option                | Description                             | Default                  |
-| --------------------- | --------------------------------------- | ------------------------ |
-| `--dry-run`           | Preview changes without modifying files | `false`                  |
-| `--config <path>`     | Path to custom config file              | `whitelabel-config.json` |
-| `--output-dir <path>` | Directory for patch output              | `whitelabel-patches`     |
-| `--quiet`             | Suppress verbose output                 | `false`                  |
-| `--help`              | Show help message                       | -                        |
+| Option                  | Description                                       | Default                  |
+| ----------------------- | ------------------------------------------------- | ------------------------ |
+| `--dry-run`             | Preview changes without modifying files           | `false`                  |
+| `--config <path>`       | Path to custom config file                        | `whitelabel-config.json` |
+| `--output-dir <path>`   | Directory for patch output                        | `whitelabel-patches`     |
+| `--chain-filter <name>` | Filter chains by name (for multi-chain configs)   | -                        |
+| `--quiet`               | Suppress verbose output                           | `false`                  |
+| `--help`                | Show help message                                 | -                        |
 
 ### Examples
 
@@ -109,6 +110,9 @@ yarn whitelabel:build --output-dir ./my-patches
 
 # Run quietly with custom config
 yarn whitelabel:build --config ./test-config.json --quiet
+
+# Multi-chain: process only testnet chains
+yarn whitelabel:build --config ./multi-chain-config.json --chain-filter "Testnet"
 ```
 
 ## Configuration Reference
@@ -192,6 +196,65 @@ All addresses must be valid Ethereum addresses (40 hex characters with `0x` pref
   }
 }
 ```
+
+### Multi-Chain Configuration
+
+You can configure multiple chains in a single config file to generate combined patches that include all chains. This is useful for adding both mainnet and testnet versions of a chain in one patch.
+
+#### Multi-Chain Format
+
+```json
+{
+  "$schema": "./whitelabel-config.schema.json",
+  "chains": [
+    {
+      "chainId": 13371,
+      "chainName": "Immutable zkEVM",
+      "addresses": {
+        "v3CoreFactory": "0x...",
+        "multicall": "0x...",
+        "quoter": "0x...",
+        "universalRouterV2_0": {
+          "address": "0x...",
+          "creationBlock": 1000000
+        },
+        "weth": "0x...",
+        "permit2": "0x..."
+      }
+    },
+    {
+      "chainId": 13473,
+      "chainName": "Immutable zkEVM Testnet",
+      "addresses": {
+        "v3CoreFactory": "0x...",
+        "multicall": "0x...",
+        "quoter": "0x...",
+        "universalRouterV2_0": {
+          "address": "0x...",
+          "creationBlock": 500000
+        },
+        "weth": "0x...",
+        "permit2": "0x..."
+      }
+    }
+  ]
+}
+```
+
+#### Multi-Chain Usage
+
+```bash
+# Process all chains in the config
+yarn whitelabel:build --config whitelabel-config.multi-chain.json
+
+# Process only testnet chains
+yarn whitelabel:build --config whitelabel-config.multi-chain.json --chain-filter "Testnet"
+
+# Process only mainnet chains
+yarn whitelabel:build --config whitelabel-config.multi-chain.json --chain-filter "zkEVM" --chain-filter "Mainnet"
+```
+
+**Note:** The `--chain-filter` option performs a case-insensitive substring match on chain names. All chains matching the filter will be processed, and their modifications will be combined into a single set of patches.
 
 ## How It Works
 

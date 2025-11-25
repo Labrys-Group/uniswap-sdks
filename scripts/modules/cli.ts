@@ -39,6 +39,9 @@ export function parseCliArgs(): CliOptions {
       case "--source-patch":
         options.includeSourcePatch = true;
         break;
+      case "--chain-filter":
+        options.chainFilter = args[++i];
+        break;
       case "--help":
         printHelp();
         process.exit(0);
@@ -65,6 +68,7 @@ Options:
   --config <path>        Custom config file path (default: whitelabel-config.json)
   --output-dir <path>    Output directory for patches (default: whitelabel-patches)
   --source-patch         Generate patches for source files in addition to dist
+  --chain-filter <name>  Filter chains by name (for multi-chain configs)
   --quiet                Suppress verbose output
   --help                 Show this help message
 
@@ -72,5 +76,6 @@ Example:
   yarn whitelabel:build --dry-run
   yarn whitelabel:build --config my-config.json --output-dir ./patches
   yarn whitelabel:build --source-patch
+  yarn whitelabel:build --chain-filter "Testnet"
 `);
 }

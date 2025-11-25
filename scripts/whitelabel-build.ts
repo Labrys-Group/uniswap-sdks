@@ -14,8 +14,8 @@
  */
 
 import { parseCliArgs } from "./modules/cli";
-import { loadConfig } from "./modules/config";
 import { log, success } from "./modules/logger";
+import { WhitelabelConfig } from "./modules/types";
 import {
   runInitialBuild,
   snapshotDistDirectories,
@@ -35,6 +35,20 @@ import {
 import { restoreAllFiles } from "./modules/file-utils";
 
 /**
+ * Injects chain-specific addresses into SDK source files
+ */
+function injectChainAddresses(
+  config: WhitelabelConfig,
+  dryRun: boolean
+): void {
+  log(`\n--- Processing chain: ${config.chainName} (ID: ${config.chainId}) ---`);
+  addChainIdToSdkCore(config, dryRun);
+  modifySdkCoreAddresses(config, dryRun);
+  modifyUniversalRouterConstants(config, dryRun);
+  modifyPermit2Constants(config, dryRun);
+}
+
+/**
  * Main execution function
  */
 async function main() {
@@ -47,9 +61,18 @@ async function main() {
   }
 
   try {
-    // Step 1: Load and validate config
-    const config = loadConfig(options.configPath);
-    log(`Loaded config for chain: ${config.chainName} (ID: ${config.chainId})`);
+    // Step 1: Load and validate config(s)
+    const { loadMultiChainConfig } = require("./modules/config");
+    const chains = loadMultiChainConfig(options.configPath, options.chainFilter);
+
+    if (chains.length === 0) {
+      console.error("ERROR: No chains to process");
+      process.exit(1);
+    }
+
+    log(
+      `\nProcessing ${chains.length} chain(s): ${chains.map((c: WhitelabelConfig) => c.chainName).join(", ")}\n`
+    );
 
     // Step 2: Run initial build
     if (!options.dryRun) {
@@ -61,20 +84,21 @@ async function main() {
     // Step 3: Snapshot dist directories (baseline before modifications)
     snapshotDistDirectories(options.dryRun);
 
-    // Step 4: Inject custom addresses into SDK source files
-    addChainIdToSdkCore(config, options.dryRun);
-    modifySdkCoreAddresses(config, options.dryRun);
-    modifyUniversalRouterConstants(config, options.dryRun);
-    modifyPermit2Constants(config, options.dryRun);
+    // Step 4: Inject addresses for all chains (accumulating modifications)
+    for (const config of chains) {
+      injectChainAddresses(config, options.dryRun);
+    }
 
-    // Step 5: Rebuild with custom addresses
+    // Step 5: Rebuild with all accumulated custom addresses
     if (!options.dryRun) {
+      log("\n--- Rebuilding with all chain modifications ---");
       runRebuild(options.verbose);
     } else {
       log("[DRY RUN] Skipping rebuild");
     }
 
-    // Step 6: Generate diff patches (comparing snapshots vs rebuilt dist)
+    // Step 6: Generate combined diff patches (comparing snapshots vs rebuilt dist)
+    log("\n--- Generating patches ---");
     generateDiffPatches(options.outputDir, options.dryRun);
 
     // Step 7: Generate source file patches (comparing backups vs modified source)
@@ -100,12 +124,13 @@ async function main() {
           if (answer.toLowerCase() === "y") {
             restoreAllFiles();
             success(
-              "Files restored. Patches are available in " + options.outputDir
+              `Files restored. Patches for ${chains.length} chain(s) available in ` +
+              options.outputDir
             );
           } else {
             success(
-              "Done! Modified files kept. Patches available in " +
-                options.outputDir
+              `Done! Modified files kept. Patches for ${chains.length} chain(s) available in ` +
+              options.outputDir
             );
           }
           readline.close();

@@ -1,0 +1,46 @@
+{
+    "$schema": "./whitelabel-config.schema.json",
+    "_warning": "⚠️  IMPORTANT: These are EXAMPLE addresses. You MUST update all addresses with your own deployed contract addresses before running 'yarn whitelabel:build'.",
+    "chains": [
+        {
+            "chainId": 13371,
+            "chainName": "Immutable zkEVM",
+            "addresses": {
+                "v3CoreFactory": "0x0000000000000000000000000000000000000000",
+                "multicall": "0x0000000000000000000000000000000000000000",
+                "quoter": "0x0000000000000000000000000000000000000000",
+                "nonfungiblePositionManager": "0x0000000000000000000000000000000000000000",
+                "v3Migrator": "0x0000000000000000000000000000000000000000",
+                "swapRouter02": "0x0000000000000000000000000000000000000000",
+                "tickLens": "0x0000000000000000000000000000000000000000",
+                "mixedRouteQuoterV1": "0x0000000000000000000000000000000000000000",
+                "universalRouterV2_0": {
+                    "address": "0x0000000000000000000000000000000000000000",
+                    "creationBlock": 1000000
+                },
+                "weth": "0x0000000000000000000000000000000000000000",
+                "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            }
+        },
+        {
+            "chainId": 13473,
+            "chainName": "Immutable zkEVM Testnet",
+            "addresses": {
+                "v3CoreFactory": "0x0000000000000000000000000000000000000000",
+                "multicall": "0x0000000000000000000000000000000000000000",
+                "quoter": "0x0000000000000000000000000000000000000000",
+                "nonfungiblePositionManager": "0x0000000000000000000000000000000000000000",
+                "v3Migrator": "0x0000000000000000000000000000000000000000",
+                "swapRouter02": "0x0000000000000000000000000000000000000000",
+                "tickLens": "0x0000000000000000000000000000000000000000",
+                "mixedRouteQuoterV1": "0x0000000000000000000000000000000000000000",
+                "universalRouterV2_0": {
+                    "address": "0x0000000000000000000000000000000000000000",
+                    "creationBlock": 500000
+                },
+                "weth": "0x0000000000000000000000000000000000000000",
+                "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            }
+        }
+    ]
+}

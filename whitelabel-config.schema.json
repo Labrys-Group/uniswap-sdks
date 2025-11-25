@@ -1,20 +1,83 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Whitelabel Uniswap Configuration",
-  "description": "Configuration for patching Uniswap SDK packages with custom contract addresses",
-  "type": "object",
-  "required": ["chainId", "chainName", "addresses"],
-  "properties": {
-    "chainId": {
-      "type": "number",
-      "description": "Your custom chain ID",
-      "minimum": 1
+  "description": "Configuration for patching Uniswap SDK packages with custom contract addresses. Supports both single-chain and multi-chain formats.",
+  "oneOf": [
+    {
+      "title": "Single Chain Configuration",
+      "type": "object",
+      "required": [
+        "chainId",
+        "chainName",
+        "addresses"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "_warning": {
+          "type": "string"
+        },
+        "chainId": {
+          "type": "number",
+          "description": "Your custom chain ID",
+          "minimum": 1
+        },
+        "chainName": {
+          "type": "string",
+          "description": "A friendly name for your chain",
+          "minLength": 1
+        },
+        "addresses": {
+          "$ref": "#/definitions/addresses"
+        }
+      }
     },
-    "chainName": {
-      "type": "string",
-      "description": "A friendly name for your chain",
-      "minLength": 1
-    },
+    {
+      "title": "Multi-Chain Configuration",
+      "type": "object",
+      "required": [
+        "chains"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "_warning": {
+          "type": "string"
+        },
+        "chains": {
+          "type": "array",
+          "description": "Array of chain configurations to process",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "chainId",
+              "chainName",
+              "addresses"
+            ],
+            "properties": {
+              "chainId": {
+                "type": "number",
+                "description": "Chain ID",
+                "minimum": 1
+              },
+              "chainName": {
+                "type": "string",
+                "description": "A friendly name for the chain",
+                "minLength": 1
+              },
+              "addresses": {
+                "$ref": "#/definitions/addresses"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
     "addresses": {
       "type": "object",
       "description": "Contract addresses for Uniswap protocol deployments",
@@ -67,11 +130,13 @@
           "description": "Mixed Route Quoter V1 contract address (optional)",
           "pattern": "^0x[a-fA-F0-9]{40}$"
         },
-
         "universalRouterV2_0": {
           "type": "object",
           "description": "Universal Router V2.0 configuration",
-          "required": ["address", "creationBlock"],
+          "required": [
+            "address",
+            "creationBlock"
+          ],
           "properties": {
             "address": {
               "type": "string",
